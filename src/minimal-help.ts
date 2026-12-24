@@ -33,8 +33,11 @@ export function applyMinimalHelp(tool: ToolHelp): void {
   if (tool.name === "Agent") {
     tool.promptSnippet = "Delegate a task";
     tool.promptGuidelines = [
-      "Work directly unless delegating independent tasks, broad searches or fresh reviews. Give goals, scope and references. Inherit only essential history; review independently without leading conclusions.",
-      "Don't duplicate work or poll. Await notifications or use wait:true if blocked. Verify changes and key claims before reporting.",
+      "Work directly for known lookups, a few tool calls, or tightly coupled steps. Prefer parallel tool calls when sufficient. When in doubt, don't spawn an Agent.",
+      "Use Agent for independent work that can run in parallel, side tasks that shouldn't block the main task, or broad investigations where you need the findings, not the raw output.",
+      "Each Agent handoff costs tokens and can lose detail. Give a clear goal, scope, constraints and references. Start fresh unless the task depends on substantial prior discussion (inherit_context: true).",
+      "To have an Agent review independently, use fresh context. Give it the material and criteria, not your hypothesis or verdict.",
+      "Don't repeat delegated work or poll. Continue other work until Agent notifies you, or use get_subagent_result with wait: true if blocked. Verify changes and key claims before reporting.",
     ];
   } else if (tool.name === "get_subagent_result") {
     tool.description = tool.promptSnippet = "Get status or full result after a preview.";

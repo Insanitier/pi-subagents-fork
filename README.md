@@ -1,4 +1,12 @@
-# @tintinweb/pi-subagents
+# pi-subagents-fork
+
+Install this fork of [@tintinweb/pi-subagents](https://github.com/tintinweb/pi-subagents) from Git, not npm:
+
+```sh
+pi install git:github.com/Insanitier/pi-subagents-fork
+```
+
+For the minimal interface, set `"toolDescriptionMode": "minimal"` in `~/.pi/agent/subagents.json`. Add `skill_mode: deferred` alongside a named `skills` list in an agent file for on-demand loading. The npm links and badges below refer to upstream.
 
 <p align="center">
   <b>English</b> ·
@@ -381,7 +389,8 @@ All fields are optional — sensible defaults for everything.
 | `tools` | all 7 | Which tools the agent can call. Built-in names (`read, grep, …`, or Claude Code's `Read, Glob, …`), `*` / `all` (all built-ins), `none`, `ext:<extension>` / `ext:<extension>/<tool>` selectors for extension tools, and bare `mcp__<server>__<tool>` entries for MCP tools. See [Tool & extension scoping](#tool--extension-scoping) below |
 | `extensions` | `true` | Which extensions to load for the agent. `true` (all defaults), `false` (none), or an explicit list: `[mcp, "/abs/path.ts", "*"]`. See [Tool & extension scoping](#tool--extension-scoping) below |
 | `exclude_extensions` | — | Extension denylist applied after `extensions:` — exclude wins. Plain names only (case-insensitive), no paths or `*`. Useful with `extensions: true` to drop one extension (e.g. `pi-notify`) |
-| `skills` | `true` | `true` inherits the parent's skills; `false` inherits none. A comma-separated list preloads **only** those skills into the system prompt and does not inherit the rest (see [Skill Preloading](#skill-preloading) for discovery locations) |
+| `skills` | `true` | `true` inherits the parent's skills; `false` inherits none. A comma-separated list selects **only** those skills (see [Skill Preloading](#skill-preloading)). |
+| `skill_mode` | preload | Set `deferred` with a list to advertise the selected skills through Pi's native catalog instead of embedding their bodies. |
 | `memory` | — | Persistent agent memory scope: `project`, `local`, or `user`. Auto-detects read-only agents |
 | `disallowed_tools` | — | Comma-separated tools to deny even if extensions provide them. Claude Code's `disallowedTools` key and tool names (`Write`, `Glob`) work too |
 | `isolation` | — | Set to `worktree` to run in an isolated git worktree, or `off` to refuse one even when the caller passes `isolation: "worktree"` (frontmatter is authoritative). Workflow scripts are the exception: as in Claude Code, only their `agent()` option decides. `none`, `no`, and `false` are accepted spellings of `off` |
@@ -897,7 +906,7 @@ Leaving it unset is not quite the same as `true`. Unset means *auto*: on, unless
 
 The match is on the exact tool names `Workflow` (Claude Code's) and `SubagentWorkflow` (ours), never a substring, so a `list_workflows` or `github_workflow_run` from some CI integration does not silently take the feature down. The check runs at `session_start` and nowhere earlier, because `getAllTools` throws during extension loading and load order means a check at registration time could not see an extension that has not loaded yet — so the tool is registered first and withdrawn from the active set through `setActiveTools`, which rebuilds the system prompt before any turn runs. When the other extension took the `SubagentWorkflow` name itself, pi's first-registration-wins rule already dropped ours, so there is nothing to withdraw and only the menu and the CLI flag come down.
 
-**Tool description** (`toolDescriptionMode`, default `"full"`): which Agent tool description the LLM sees. `"full"` is the rich Claude Code-style prompt (~1,400 tokens with the default agents); `"compact"` is ~75% smaller — one-line agent type list, terse usage notes — for small/local models where tool-spec tokens are expensive. Per-option details stay in the parameter descriptions in every mode (the parameter schema is never customizable). Applies on the next pi session (to nested `Agent` tools, on the next subagent started). For the `SubagentWorkflow` tool, the token saving is [`workflowToolExposure`](#persistent-settings) `"skill"` or `"deferred"`, below.
+**Tool description** (`toolDescriptionMode`, default `"full"`): which Agent tool description the LLM sees. `"full"` is the rich Claude Code-style prompt (~1,400 tokens with the default agents); `"compact"` is ~75% smaller — one-line agent type list, terse usage notes — for small/local models where tool-spec tokens are expensive. The local `"minimal"` mode lists enabled agent names and first sentences, embeds short delegation rules in `Agent` and trims field help on the three native tools. Their parameters, validators, executors and results are unchanged. To omit scripted workflows and scheduled launches, set `workflowsEnabled` and `schedulingEnabled` to `false`. Load `src/index.ts` directly to omit the package's separate workflow-authoring skill. Applies on the next pi session (to nested `Agent` tools, on the next subagent started). For the `SubagentWorkflow` tool, the token saving is [`workflowToolExposure`](#persistent-settings) `"skill"` or `"deferred"`, below.
 
 `"custom"` registers your own description from `<cwd>/.pi/agent-tool-description.md` (project) or `<agentDir>/agent-tool-description.md` (global; project wins). The file is read once at tool registration, so edits also apply on the next pi session. Dynamic parts stay live via placeholders — a static agent list would go stale the moment you add a custom agent:
 
@@ -1215,6 +1224,8 @@ Skills can be preloaded by name and injected into the agent's system prompt:
 skills: api-conventions, error-handling
 ---
 ```
+
+In this fork, add `skill_mode: deferred` beside the list to pass only resolved skill files to Pi's loader. The child sees the name, description and path, and reads the file when needed. Pi's metadata requirements and `disable-model-invocation` apply. Missing names never enable default discovery. Deferred loading ignores project roots in untrusted projects; `isolated: true` still disables skills entirely. Boolean `skills` settings do not use `skill_mode`.
 
 **Discovery roots** (checked in this order, first match wins):
 

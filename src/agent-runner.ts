@@ -32,7 +32,7 @@ import { detectEnv } from "./env.js";
 import { buildMemoryBlock, buildReadOnlyMemoryBlock } from "./memory.js";
 import { createNestedSubagentTools, formatChildCompletions, getMaxSubagentDepth, type NestedAgentManager } from "./nested-tools.js";
 import { buildAgentPrompt, inheritableParentPrompt, type PromptExtras } from "./prompts.js";
-import { preloadSkills } from "./skill-loader.js";
+import { deferredSkillPaths, preloadSkills } from "./skill-loader.js";
 import { createStructuredCapture, createStructuredOutputTool, structuredRetryPrompt } from "./structured-output.js";
 import type { SessionLayout, SubagentType, ThinkingLevel } from "./types.js";
 import type { LifetimeUsage } from "./usage.js";
@@ -923,8 +923,11 @@ export async function runAgent(
   const excludeExtensions = isolated ? undefined : config.excludeExtensions;
   const skills = isolated ? false : config.skills;
 
-  // Skill preloading: when skills is string[], preload their content into prompt
-  if (Array.isArray(skills)) {
+  // Deferred lists use Pi's native skill catalog, never the prompt suffix.
+  const additionalSkillPaths = Array.isArray(skills) && agentConfig?.skillMode === "deferred"
+    ? deferredSkillPaths(skills, ctx.isProjectTrusted() ? configCwd : undefined)
+    : undefined;
+  if (Array.isArray(skills) && additionalSkillPaths === undefined) {
     const loaded = preloadSkills(skills, configCwd);
     if (loaded.length > 0) {
       extras.skillBlocks = loaded;
@@ -1006,8 +1009,7 @@ export async function runAgent(
     systemPrompt = buildAgentPrompt({ ...fallback, name: type }, effectiveCwd, env, parentSystemPrompt, extras);
   }
 
-  // When skills is string[], we've already preloaded them into the prompt.
-  // Still pass noSkills: true since we don't need the skill loader to load them again.
+  // Explicit lists suppress default discovery, even when no listed files resolve.
   const noSkills = skills === false || Array.isArray(skills);
 
   const agentDir = getAgentDir();
@@ -1115,6 +1117,7 @@ export async function runAgent(
     additionalExtensionPaths,
     extensionsOverride,
     noSkills,
+    additionalSkillPaths,
     noPromptTemplates: true,
     noThemes: true,
     noContextFiles: true,

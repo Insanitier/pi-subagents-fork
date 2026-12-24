@@ -31,6 +31,7 @@ import { GroupJoinManager } from "./group-join.js";
 import { isolationParam, resolveAgentInvocationConfig, resolveJoinMode } from "./invocation-config.js";
 import { describeMention, handleBase, isReservedHandle, parseMention, resolveHandleToType, stripAgentPrefix } from "./mention.js";
 import { runMentionClone } from "./mention-clone.js";
+import { applyMinimalHelp } from "./minimal-help.js";
 import { describeModel, type ModelRegistry, resolveModel } from "./model-resolver.js";
 import { checkModelScope, isScopeModelsEnabled, setScopeModelsEnabled } from "./model-scope.js";
 import { getMaxSubagentDepth, setMaxSubagentDepth } from "./nested-tools.js";
@@ -1926,6 +1927,7 @@ Terse command-style prompts produce shallow, generic work.
 
   const agentToolDescription = (() => {
     const mode = getToolDescriptionMode();
+    if (mode === "minimal") return formatAgentTypeList(getAvailableTypes(), getAgentConfig, "minimal") || "No agents enabled.";
     if (mode === "compact") return compactAgentToolDescription;
     if (mode === "custom") {
       const custom = loadCustomToolDescription();
@@ -2771,11 +2773,13 @@ Terse command-style prompts produce shallow, generic work.
     };
   }
   function registerToolReportingUsage(tool: any): void {
+    if (getToolDescriptionMode() === "minimal") applyMinimalHelp(tool);
     pi.registerTool(withUsageReporting(tool));
   }
 
   // The mention path is handed THIS object, not the bare `agentTool` — see the
   // mention-clone header on why the clone must call the registered tool.
+  if (getToolDescriptionMode() === "minimal") applyMinimalHelp(agentTool);
   const registeredAgentTool = withUsageReporting(agentTool);
   pi.registerTool(registeredAgentTool);
 
@@ -3796,9 +3800,9 @@ Terse command-style prompts produce shallow, generic work.
         {
           id: "toolDescriptionMode",
           label: "Tool description",
-          description: "Agent tool description sent to the LLM: full (rich, default), compact (~75% fewer tokens, for small/local models), or custom (.pi/agent-tool-description.md with {{placeholders}})",
+          description: "Agent tool help: full (default), compact, minimal (short field help and delegation rules), or custom (.pi/agent-tool-description.md)",
           currentValue: getToolDescriptionMode(),
-          values: ["full", "compact", "custom"],
+          values: ["full", "compact", "minimal", "custom"],
         },
         {
           id: "schedulingEnabled",

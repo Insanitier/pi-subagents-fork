@@ -63,6 +63,8 @@ export interface AgentConfig {
   excludeExtensions?: string[];
   /** true = inherit all, string[] = only listed, false = none */
   skills: true | string[] | false;
+  /** Use Pi's on-demand catalog instead of embedding listed skill bodies. */
+  skillMode?: "deferred";
   model?: string;
   thinking?: ThinkingLevel;
   maxTurns?: number;

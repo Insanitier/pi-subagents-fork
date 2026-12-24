@@ -133,6 +133,28 @@ describe("agent-runner end-to-end (real pi-mono session + real extension)", () =
     return active;
   }
 
+  it("deferred skill lists expose only selected metadata to the real child session", async () => {
+    const agents = join(cwd, ".pi", "agents");
+    mkdirSync(agents, { recursive: true });
+    writeFileSync(join(agents, "reader.md"), "---\nskills: selected, ../invalid\nskill_mode: deferred\n---\nRead.");
+    for (const name of ["selected", "unlisted"]) {
+      const dir = join(cwd, ".agents", "skills", "nested", name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, "SKILL.md"), `---\nname: ${name}\ndescription: Use for ${name} work.\n---\nPrivate body.`);
+    }
+    const { skills, skillMode } = loadCustomAgents(cwd).get("reader")!;
+    await activeToolsFor({ extensions: false, skills, skillMode });
+    expect(lastSession.systemPrompt).toContain("Use for selected work.");
+    expect(lastSession.systemPrompt).toContain(join(cwd, ".agents", "skills", "nested", "selected", "SKILL.md"));
+    expect(lastSession.systemPrompt).not.toMatch(/unlisted|Private body|Preloaded Skill|invalid/);
+    await activeToolsFor({ extensions: false, skills, skillMode }, false);
+    expect(lastSession.systemPrompt).not.toContain("Use for selected work.");
+    await activeToolsFor({ extensions: false, skills, skillMode, isolated: true });
+    expect(lastSession.systemPrompt).not.toContain("Use for selected work.");
+    await activeToolsFor({ extensions: false, skills });
+    expect(lastSession.systemPrompt).toContain("Private body.");
+  });
+
   it("real pi-mono admits an extension-registered tool when it's in the allowlist (#47)", async () => {
     const active = await activeToolsFor({ extensions: [FIXTURE] });
     // The extension actually loaded and its tool reached the live session.

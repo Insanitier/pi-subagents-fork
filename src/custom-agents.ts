@@ -198,6 +198,7 @@ function loadOneFile(path: string, agents: Map<string, AgentConfig>, source: Age
     extensions: inheritField(fm.extensions ?? fm.inherit_extensions),
     excludeExtensions: csvListOptional(fm.exclude_extensions),
     skills: inheritField(fm.skills ?? fm.inherit_skills),
+    skillMode: fm.skill_mode === "deferred" ? "deferred" : undefined,
     model: str(fm.model),
     thinking: str(fm.thinking) as ThinkingLevel | undefined,
     maxTurns: nonNegativeInt(fm.max_turns),

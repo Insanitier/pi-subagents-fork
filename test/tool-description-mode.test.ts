@@ -118,6 +118,21 @@ describe("toolDescriptionMode", () => {
     expect(desc.length).toBeLessThan(1600);
   });
 
+  it("minimal embeds delegation guidance without changing native tool contracts", () => {
+    const tools = setup({ toolDescriptionMode: "minimal", workflowsEnabled: false, schedulingEnabled: false });
+    const agent = tools.get("Agent");
+    expect(agent.description).toContain("Explore:");
+    expect(agent.description).not.toContain("## Usage notes");
+    expect(agent.promptGuidelines.join(" ")).toContain("review independently");
+    expect(agent.parameters.required).toEqual(["prompt", "description", "subagent_type"]);
+    expect(agent.parameters.properties.inherit_context.type).toBe("boolean");
+    expect(agent.parameters.properties.schedule).toBeUndefined();
+    expect(agent.parameters.properties.isolation.enum).toEqual(["off", "worktree"]);
+    expect(tools.has("SubagentWorkflow")).toBe(false);
+    expect(tools.get("get_subagent_result").parameters.properties.wait.type).toBe("boolean");
+    expect(tools.get("steer_subagent").parameters.required).toEqual(["agent_id", "message"]);
+  });
+
   it("invalid mode in the settings file is dropped — full description", () => {
     const tools = setup({ toolDescriptionMode: "tiny" });
     const desc: string = tools.get("Agent").description;

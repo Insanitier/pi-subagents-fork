@@ -1,5 +1,5 @@
 /**
- * skill-loader.ts — Preload named skills.
+ * skill-loader.ts — Resolve named skills for preloading or on-demand use.
  *
  * Roots, in precedence order:
  *   - <cwd>/.pi/skills           (project, Pi's standard)
@@ -19,7 +19,7 @@
  */
 
 import type { Dirent } from "node:fs";
-import { existsSync, readdirSync } from "node:fs";
+import { accessSync, constants, existsSync, lstatSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
@@ -31,31 +31,48 @@ export interface PreloadedSkill {
 }
 
 export function preloadSkills(skillNames: string[], cwd: string): PreloadedSkill[] {
-  return skillNames.map((name) => ({ name, content: loadSkillContent(name, cwd) }));
+  return skillNames.map((name) => {
+    if (isUnsafeName(name)) return { name, content: `(Skill "${name}" skipped: name contains path traversal characters)` };
+    const path = findSkillPath(name, cwd);
+    const content = path ? safeReadFile(path)?.trim() : undefined;
+    return { name, content: content ?? `(Skill "${name}" not found in .pi/skills/, .agents/skills/, or global skill locations)` };
+  });
 }
 
-function loadSkillContent(name: string, cwd: string): string {
-  if (isUnsafeName(name)) {
-    return `(Skill "${name}" skipped: name contains path traversal characters)`;
-  }
+/** Pi treats explicit paths as trusted. Omit project roots unless the parent trusts them. */
+export function deferredSkillPaths(skillNames: string[], trustedCwd: string | undefined): string[] {
+  return skillNames.flatMap(name => findSkillPath(name, trustedCwd) ?? []);
+}
+
+function findSkillPath(name: string, cwd: string | undefined): string | undefined {
+  if (isUnsafeName(name)) return undefined;
   const roots = [
-    join(cwd, ".pi", "skills"), // project — Pi standard
-    join(cwd, ".agents", "skills"), // project — Agent Skills spec
+    ...(cwd ? [join(cwd, ".pi", "skills"), join(cwd, ".agents", "skills")] : []),
     join(getAgentDir(), "skills"), // user — Pi standard
     join(homedir(), ".agents", "skills"), // user — Agent Skills spec
     join(homedir(), ".pi", "skills"), // legacy global, pre-Pi
   ];
   for (const root of roots) {
-    const content = findInRoot(root, name);
-    if (content !== undefined) return content;
+    const path = findInRoot(root, name);
+    if (path !== undefined) return path;
   }
-  return `(Skill "${name}" not found in .pi/skills/, .agents/skills/, or global skill locations)`;
+  return undefined;
+}
+
+function readableFile(path: string): boolean {
+  try {
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+    accessSync(path, constants.R_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function findInRoot(root: string, name: string): string | undefined {
   if (isSymlink(root)) return undefined; // reject symlinked roots entirely
-  const flat = safeReadFile(join(root, `${name}.md`))?.trim();
-  if (flat !== undefined) return flat;
+  const flat = join(root, `${name}.md`);
+  if (readableFile(flat)) return flat;
   return findSkillDirectory(root, name);
 }
 
@@ -88,10 +105,7 @@ function findSkillDirectory(root: string, name: string): string | undefined {
       const isSkillDir = existsSync(skillMd);
 
       if (isSkillDir) {
-        if (entry.name === name) {
-          const content = safeReadFile(skillMd)?.trim();
-          if (content !== undefined) return content;
-        }
+        if (entry.name === name && readableFile(skillMd)) return skillMd;
         continue; // Pi rule: skills don't nest — don't descend into a skill dir
       }
 

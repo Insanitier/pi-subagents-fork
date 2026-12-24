@@ -372,15 +372,16 @@ function firstSentence(text: string): string {
 /**
  * The "Available agent types" list in an Agent tool description, one line per
  * name. Full lines carry the description, the model label and the tool scope;
- * compact lines the description's first sentence and the tool scope.
+ * compact lines the first sentence and tool scope; minimal omits the scope.
  */
 export function formatAgentTypeList(
   names: string[],
   lookup: (name: string) => AgentConfig | undefined,
-  compact: boolean,
+  compact: boolean | "minimal",
 ): string {
   return names.map((name) => {
     const cfg = lookup(name);
+    if (compact === "minimal") return `${name}: ${firstSentence(cfg?.description ?? name)}`;
     const tools = ` (Tools: ${formatToolsSuffix(cfg)})`;
     if (compact) return `- ${name}: ${firstSentence(cfg?.description ?? name)}${tools}`;
     const model = cfg?.model ? ` (${getModelLabelFromConfig(cfg.model)})` : "";

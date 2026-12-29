@@ -123,7 +123,7 @@ describe("toolDescriptionMode", () => {
     const agent = tools.get("Agent");
     expect(agent.description).toContain("Explore:");
     expect(agent.description).not.toContain("## Usage notes");
-    expect(agent.promptGuidelines.join(" ")).toContain("review independently");
+    expect(agent.promptGuidelines.join(" ")).toContain("give it the code, not your conclusion");
     expect(agent.parameters.required).toEqual(["prompt", "description", "subagent_type"]);
     expect(agent.parameters.properties.inherit_context.type).toBe("boolean");
     expect(agent.parameters.properties.schedule).toBeUndefined();

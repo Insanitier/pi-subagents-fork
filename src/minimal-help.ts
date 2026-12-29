@@ -32,12 +32,13 @@ const fieldHelp: Record<string, string> = {
 export function applyMinimalHelp(tool: ToolHelp): void {
   if (tool.name === "Agent") {
     tool.promptSnippet = "Delegate a task";
+    // Abridged from Claude Code 2.1.358, Agent → When to use.
     tool.promptGuidelines = [
-      "Work directly for known lookups, a few tool calls, or tightly coupled steps. Prefer parallel tool calls when sufficient. When in doubt, don't spawn an Agent.",
-      "Use Agent for independent work that can run in parallel, side tasks that shouldn't block the main task, or broad investigations where you need the findings, not the raw output.",
-      "Each Agent handoff costs tokens and can lose detail. Give a clear goal, scope, constraints and references. Start fresh unless the task depends on substantial prior discussion (inherit_context: true).",
-      "To have an Agent review independently, use fresh context. Give it the material and criteria, not your hypothesis or verdict.",
-      "Don't repeat delegated work or poll. Continue other work until Agent notifies you, or use get_subagent_result with wait: true if blocked. Verify changes and key claims before reporting.",
+      "A fresh agent costs more than it looks. Both handoffs drop detail, and an agent handed your hypothesis tends to return it confirmed. Several at once spend tokens in a burst the user didn't ask for. Weigh those tokens against the accuracy they buy: the user pays for agents you did not need, and pays again for work you redo because you skipped one.",
+      "Reach for Agent when you have independent work to run in parallel, when the user asks for a side quest that shouldn't block your main thread, or when answering would mean reading across several files — delegate that and you keep the conclusion, not the file dumps.",
+      "Do the work yourself when it is a handful of tool calls or a lookup whose target you already know; don't delegate a check you could run inline. Delegate review only when you want a read that isn't anchored on yours — then give it the code, not your conclusion. Once you've delegated something, don't also run it yourself; wait for the result. When in doubt, don't spawn.",
+      "When you do spawn an Agent, brief it like the peer it is: state the goal and what you have already ruled out, point it at the files and docs worth reading instead of retyping them, and keep the scope explicit and narrow. If you cannot write a clear brief, you do not understand the task well enough to hand it off.",
+      "Subagents run in the background by default; you'll be notified when one completes. Never fabricate or predict a pending agent's results.",
     ];
   } else if (tool.name === "get_subagent_result") {
     tool.description = tool.promptSnippet = "Get status or full result after a preview.";

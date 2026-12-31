@@ -121,6 +121,12 @@ describe("toolDescriptionMode", () => {
   it("minimal embeds delegation guidance without changing native tool contracts", () => {
     const tools = setup({ toolDescriptionMode: "minimal", workflowsEnabled: false, schedulingEnabled: false });
     const agent = tools.get("Agent");
+    for (const name of ["Agent", "get_subagent_result", "steer_subagent"]) {
+      const tool = tools.get(name);
+      expect(tool.promptSnippet, name).toBeUndefined();
+      expect(tool.description.trim().length, name).toBeGreaterThan(0);
+    }
+    expect(agent.description).toContain("Delegate a task");
     expect(agent.description).toContain("Explore:");
     expect(agent.description).not.toContain("## Usage notes");
     expect(agent.promptGuidelines.join(" ")).toContain("give it the code, not your conclusion");

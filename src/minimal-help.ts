@@ -18,7 +18,7 @@ const fieldHelp: Record<string, string> = {
   model: "",
   thinking: THINKING_LEVELS.join("|"),
   max_turns: "",
-  run_in_background: "Default true.",
+  run_in_background: "",
   resume: "Finished agent ID.",
   isolated: "Built-in tools only.",
   inherit_context: "Parent chat text only; default false.",
@@ -30,8 +30,10 @@ const fieldHelp: Record<string, string> = {
 };
 
 export function applyMinimalHelp(tool: ToolHelp): void {
+  // The tool definition carries its own help; don't repeat it in Pi's <tools> index.
+  delete tool.promptSnippet;
   if (tool.name === "Agent") {
-    tool.promptSnippet = "Delegate a task";
+    tool.description = `Delegate a task to a subagent.\n${tool.description}`;
     // Abridged from Claude Code 2.1.358, Agent → When to use.
     tool.promptGuidelines = [
       "A fresh agent costs more than it looks. Both handoffs drop detail, and an agent handed your hypothesis tends to return it confirmed. Several at once spend tokens in a burst the user didn't ask for. Weigh those tokens against the accuracy they buy: the user pays for agents you did not need, and pays again for work you redo because you skipped one.",
@@ -41,9 +43,9 @@ export function applyMinimalHelp(tool: ToolHelp): void {
       "Subagents run in the background by default; you'll be notified when one completes. Never fabricate or predict a pending agent's results.",
     ];
   } else if (tool.name === "get_subagent_result") {
-    tool.description = tool.promptSnippet = "Get status or full result after a preview.";
+    tool.description = "Get a subagent's status or full result.";
   } else if (tool.name === "steer_subagent") {
-    tool.description = tool.promptSnippet = "Redirect a running agent.";
+    tool.description = "Redirect a running agent.";
   }
   for (const [key, field] of Object.entries(tool.parameters.properties)) {
     if (!Object.hasOwn(fieldHelp, key)) continue;

@@ -118,18 +118,20 @@ describe("toolDescriptionMode", () => {
     expect(desc.length).toBeLessThan(1600);
   });
 
-  it("minimal embeds delegation guidance without changing native tool contracts", () => {
+  it("minimal keeps help in tool definitions without changing native tool contracts", () => {
     const tools = setup({ toolDescriptionMode: "minimal", workflowsEnabled: false, schedulingEnabled: false });
     const agent = tools.get("Agent");
     for (const name of ["Agent", "get_subagent_result", "steer_subagent"]) {
       const tool = tools.get(name);
       expect(tool.promptSnippet, name).toBeUndefined();
+      expect(tool.promptGuidelines, name).toBeUndefined();
       expect(tool.description.trim().length, name).toBeGreaterThan(0);
     }
-    expect(agent.description).toContain("Delegate a task");
+    expect(agent.description).toContain("self-contained task");
+    expect(agent.description).toContain("background by default");
+    expect(agent.description).toContain("notify you on completion");
     expect(agent.description).toContain("Explore:");
     expect(agent.description).not.toContain("## Usage notes");
-    expect(agent.promptGuidelines.join(" ")).toContain("give it the code, not your conclusion");
     expect(agent.parameters.required).toEqual(["prompt", "description", "subagent_type"]);
     expect(agent.parameters.properties.inherit_context.type).toBe("boolean");
     expect(agent.parameters.properties.schedule).toBeUndefined();
@@ -137,6 +139,14 @@ describe("toolDescriptionMode", () => {
     expect(tools.has("SubagentWorkflow")).toBe(false);
     expect(tools.get("get_subagent_result").parameters.properties.wait.type).toBe("boolean");
     expect(tools.get("steer_subagent").parameters.required).toEqual(["agent_id", "message"]);
+  });
+
+  it("minimal describes inline results when background runs are opt-in", () => {
+    const tools = setup({ toolDescriptionMode: "minimal", backgroundByDefault: false });
+    const agent = tools.get("Agent");
+    expect(agent.description).toContain("return results inline by default");
+    expect(agent.description).not.toContain("background by default");
+    expect(agent.promptGuidelines).toBeUndefined();
   });
 
   it("invalid mode in the settings file is dropped — full description", () => {

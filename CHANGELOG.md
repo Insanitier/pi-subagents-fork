@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Minimal delegation help.** Set `toolDescriptionMode: "minimal"` to shorten the native tools' help and include delegation guidance without a separate prompt.
+- **Minimal tool help.** Set `toolDescriptionMode: "minimal"` for short tool and field descriptions without extra prompt snippets or delegation rules. `Agent` lists enabled types and describes the configured execution default.
 - **Deferred skill lists.** Set `skill_mode: deferred` in an agent file to expose listed skills through Pi's on-demand catalog instead of preloading full text.
 
 ## [0.27.0] - 2026-12-13

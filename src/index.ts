@@ -1927,7 +1927,13 @@ Terse command-style prompts produce shallow, generic work.
 
   const agentToolDescription = (() => {
     const mode = getToolDescriptionMode();
-    if (mode === "minimal") return formatAgentTypeList(getAvailableTypes(), getAgentConfig, "minimal") || "No agents enabled.";
+    if (mode === "minimal") {
+      const types = formatAgentTypeList(getAvailableTypes(), getAgentConfig, "minimal") || "No agents enabled.";
+      const execution = getBackgroundByDefault()
+        ? "Subagents run in the background by default and notify you on completion."
+        : "Subagents return results inline by default. Background runs notify you on completion.";
+      return `Delegate a self-contained task to a subagent with its own context. Use for independent research, implementation, or review. ${execution}\n${types}`;
+    }
     if (mode === "compact") return compactAgentToolDescription;
     if (mode === "custom") {
       const custom = loadCustomToolDescription();
@@ -3800,7 +3806,7 @@ Terse command-style prompts produce shallow, generic work.
         {
           id: "toolDescriptionMode",
           label: "Tool description",
-          description: "Agent tool help: full (default), compact, minimal (short field help and delegation rules), or custom (.pi/agent-tool-description.md)",
+          description: "Agent tool help: full (default), compact, minimal (short tool and field descriptions, no prompt rules), or custom (.pi/agent-tool-description.md)",
           currentValue: getToolDescriptionMode(),
           values: ["full", "compact", "minimal", "custom"],
         },
